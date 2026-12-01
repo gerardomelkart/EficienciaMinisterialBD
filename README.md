@@ -128,14 +128,13 @@ es la vigente y se preservan las anteriores; la quincena cierra al completar las
 El cruce de validación está implementado; plantillas y seguimiento de fiscalías e informes finales
 siguen pendientes. Ver docs/revision-carga-y-catalogos.md en el repositorio de API.
 
-### Consultas relacionales y reinicio de desarrollo
+### Consultas relacionales y migración de desarrollo
 
 Con la API detenida, ejecute `scripts/015_datos_relacionales_dev.sql` en
-`EficienciaMinisterial_DEV` después de la migración 014. La primera ejecución
-elimina las entregas de Primer Respondiente y Fiscalía, sus filas y avisos de
-reapertura, y abre los periodos cerrados para volver a cargar. Se conservan los
-usuarios, catálogos, periodos y la bitácora, desvinculada de las cargas eliminadas.
-Luego ejecute la API actualizada y cargue primero Primer Respondiente y después Fiscalía.
+`EficienciaMinisterial_DEV` después de la migración 014. La migración convierte
+los datos existentes y conserva cargas, folios, entregas, respuestas, periodos
+y bitácora. Retira las columnas JSON al terminar la conversión. Si ocurre un
+error, revierte la transacción. Luego levante la API actualizada.
 
 | Vista | Una fila por |
 |---|---|
