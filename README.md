@@ -131,12 +131,12 @@ siguen pendientes. Ver docs/revision-carga-y-catalogos.md en el repositorio de A
 ### Consultas relacionales y migración de desarrollo
 
 Con la API detenida, seleccione `EficienciaMinisterial_DEV` y ejecute
-`scripts/015_datos_relacionales_dev.sql` después de la migración 014. Al instalar
-el esquema relacional por primera vez, la 015 borra las cargas, detenciones,
-entregas y respuestas anteriores y reabre los periodos que estaban cerrados.
-Conserva usuarios, catálogos y la bitácora, desvinculada de las cargas eliminadas.
-El cambio se ejecuta en una transacción. Si vuelve a ejecutar la 015 una vez
-instalado el esquema, las nuevas cargas se conservan.
+`scripts/015_datos_relacionales_dev.sql` después de la migración 014. Cada ejecución
+borra las cargas, detenciones, coincidencias de RND, entregas y respuestas
+de Fiscalía, reaperturas y bitácora de desarrollo. Conserva los usuarios,
+sus accesos, los catálogos y la configuración de periodos. Reabre los periodos
+cerrados para permitir nuevas cargas. La limpieza y la instalación del esquema,
+si aún falta, se ejecutan en una sola transacción.
 
 Levante la API actualizada y cargue primero Primer Respondiente y luego Fiscalía.
 Las claves primarias y foráneas enlazan entregas, registros, coincidencias y

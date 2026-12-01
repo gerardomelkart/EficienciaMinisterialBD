@@ -1,4 +1,4 @@
--- Borra las cargas de desarrollo una sola vez e instala el esquema relacional.
+-- Borra los datos operativos de desarrollo en cada ejecución e instala el esquema relacional si falta.
 -- Ejecutar después de 014, con la API detenida.
 SET XACT_ABORT ON;
 SET ANSI_NULLS ON;
@@ -13,16 +13,18 @@ IF DB_NAME() <> N'EficienciaMinisterial_DEV'
 
 BEGIN TRY
 BEGIN TRANSACTION;
+DELETE FROM fiscalia.respuesta;
+DELETE FROM fiscalia.entrega;
+DELETE FROM seguridad.reapertura;
+DELETE FROM seguridad.bitacora;
+IF OBJECT_ID('primer_respondiente.coincidencia_rnd','U') IS NOT NULL
+    EXEC(N'DELETE FROM primer_respondiente.coincidencia_rnd;');
+DELETE FROM primer_respondiente.registro;
+DELETE FROM primer_respondiente.carga;
+UPDATE primer_respondiente.periodo SET cerrado=0 WHERE cerrado=1;
+
 IF OBJECT_ID('primer_respondiente.coincidencia_rnd','U') IS NULL
 BEGIN
-    DELETE FROM fiscalia.respuesta;
-    DELETE FROM fiscalia.entrega;
-    DELETE FROM seguridad.reapertura;
-    UPDATE seguridad.bitacora SET id_carga=NULL WHERE id_carga IS NOT NULL;
-    DELETE FROM primer_respondiente.registro;
-    DELETE FROM primer_respondiente.carga;
-    UPDATE primer_respondiente.periodo SET cerrado=0 WHERE cerrado=1;
-
     ALTER TABLE fiscalia.respuesta ADD
     recibido_por_fiscalia bit NOT NULL,
     libertad_ministerial bit NULL,
@@ -151,4 +153,8 @@ SELECT
     (SELECT COUNT_BIG(*) FROM primer_respondiente.registro) AS registros,
     (SELECT COUNT_BIG(*) FROM fiscalia.entrega) AS entregas_fiscalia,
     (SELECT COUNT_BIG(*) FROM fiscalia.respuesta) AS respuestas_fiscalia,
-    (SELECT COUNT_BIG(*) FROM primer_respondiente.coincidencia_rnd) AS coincidencias_rnd;
+    (SELECT COUNT_BIG(*) FROM primer_respondiente.coincidencia_rnd) AS coincidencias_rnd,
+    (SELECT COUNT_BIG(*) FROM seguridad.reapertura) AS reaperturas,
+    (SELECT COUNT_BIG(*) FROM seguridad.bitacora) AS bitacora,
+    (SELECT COUNT_BIG(*) FROM seguridad.usuario) AS usuarios,
+    (SELECT COUNT_BIG(*) FROM seguridad.usuario_acceso) AS accesos;
