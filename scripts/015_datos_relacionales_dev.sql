@@ -1,5 +1,13 @@
--- Convierte las entregas existentes. Ejecutar después de 014, con la API detenida.
+-- Borra las cargas de desarrollo una sola vez e instala el esquema relacional.
+-- Ejecutar después de 014, con la API detenida.
 SET XACT_ABORT ON;
+SET ANSI_NULLS ON;
+SET ANSI_PADDING ON;
+SET ANSI_WARNINGS ON;
+SET ARITHABORT ON;
+SET CONCAT_NULL_YIELDS_NULL ON;
+SET QUOTED_IDENTIFIER ON;
+SET NUMERIC_ROUNDABORT OFF;
 IF DB_NAME() <> N'EficienciaMinisterial_DEV'
     THROW 51000, 'Seleccione EficienciaMinisterial_DEV.', 1;
 
@@ -7,8 +15,16 @@ BEGIN TRY
 BEGIN TRANSACTION;
 IF OBJECT_ID('primer_respondiente.coincidencia_rnd','U') IS NULL
 BEGIN
+    DELETE FROM fiscalia.respuesta;
+    DELETE FROM fiscalia.entrega;
+    DELETE FROM seguridad.reapertura;
+    UPDATE seguridad.bitacora SET id_carga=NULL WHERE id_carga IS NOT NULL;
+    DELETE FROM primer_respondiente.registro;
+    DELETE FROM primer_respondiente.carga;
+    UPDATE primer_respondiente.periodo SET cerrado=0 WHERE cerrado=1;
+
     ALTER TABLE fiscalia.respuesta ADD
-    recibido_por_fiscalia bit NULL,
+    recibido_por_fiscalia bit NOT NULL,
     libertad_ministerial bit NULL,
     motivo_libertad nvarchar(300) NULL,
     audiencia_inicial bit NULL,
@@ -68,124 +84,26 @@ BEGIN
         CONSTRAINT FK_respuesta_medida FOREIGN KEY (entrega, registro)
             REFERENCES fiscalia.respuesta(entrega, registro) ON DELETE CASCADE
     );
-    EXEC(N'
-    IF EXISTS (SELECT 1 FROM fiscalia.respuesta WHERE ISJSON(datos) <> 1)
-        THROW 51001, ''Hay una respuesta de Fiscalia con formato invalido.'', 1;
-
-    SELECT s.entrega, s.registro, j.* INTO #respuestas
-    FROM fiscalia.respuesta s
-    CROSS APPLY OPENJSON(s.datos) WITH (
-        recibido_por_fiscalia nvarchar(max) ''$."RECIBIDO POR FISCALÍA"'',
-        libertad_ministerial nvarchar(max) ''$."LIBERTAD MINISTERIAL"'',
-        motivo_libertad nvarchar(max) ''$."MOTIVO LIBERTAD"'',
-        audiencia_inicial nvarchar(max) ''$."AUDIENCIA INICIAL"'',
-        detencion_legal nvarchar(max) ''$."DETENCIÓN LEGAL"'',
-        motivo_detencion_ilegal nvarchar(max) ''$."MOTIVO DETENCIÓN ILEGAL"'',
-        vinculacion_proceso nvarchar(max) ''$."VINCULACIÓN A PROCESO"'',
-        motivo_no_vinculacion nvarchar(max) ''$."MOTIVO NO VINCULACIÓN"'',
-        prision_preventiva nvarchar(max) ''$."PRISIÓN PREVENTIVA"'',
-        masc nvarchar(max) ''$."MASC"'',
-        procedimiento_abreviado nvarchar(max) ''$."PROCEDIMIENTO ABREVIADO"'',
-        inicio_juicio_oral nvarchar(max) ''$."INICIO DE JUICIO ORAL"'',
-        situacion_conclusion nvarchar(max) ''$."SITUACIÓN O CONCLUSIÓN DEL PROCESO"'',
-        comentarios nvarchar(max) ''$."COMENTARIOS"'',
-        medida_cautelar nvarchar(max) ''$."MEDIDA CAUTELAR"''
-    ) j;
-
-    IF (SELECT COUNT_BIG(*) FROM #respuestas) <> (SELECT COUNT_BIG(*) FROM fiscalia.respuesta)
-        THROW 51002, ''No se pudieron convertir todas las respuestas de Fiscalia.'', 1;
-    IF EXISTS (SELECT 1 FROM #respuestas WHERE recibido_por_fiscalia IS NOT NULL AND recibido_por_fiscalia NOT IN (N''Sí'', N''Si'', N''No''))
-        THROW 51003, ''Valor inesperado en recibido_por_fiscalia.'', 1;
-    IF EXISTS (SELECT 1 FROM #respuestas WHERE libertad_ministerial IS NOT NULL AND libertad_ministerial NOT IN (N''Sí'', N''Si'', N''No''))
-        THROW 51003, ''Valor inesperado en libertad_ministerial.'', 1;
-    IF EXISTS (SELECT 1 FROM #respuestas WHERE audiencia_inicial IS NOT NULL AND audiencia_inicial NOT IN (N''Sí'', N''Si'', N''No''))
-        THROW 51003, ''Valor inesperado en audiencia_inicial.'', 1;
-    IF EXISTS (SELECT 1 FROM #respuestas WHERE detencion_legal IS NOT NULL AND detencion_legal NOT IN (N''Sí'', N''Si'', N''No''))
-        THROW 51003, ''Valor inesperado en detencion_legal.'', 1;
-    IF EXISTS (SELECT 1 FROM #respuestas WHERE vinculacion_proceso IS NOT NULL AND vinculacion_proceso NOT IN (N''Sí'', N''Si'', N''No''))
-        THROW 51003, ''Valor inesperado en vinculacion_proceso.'', 1;
-    IF EXISTS (SELECT 1 FROM #respuestas WHERE prision_preventiva IS NOT NULL AND prision_preventiva NOT IN (N''Sí'', N''Si'', N''No''))
-        THROW 51003, ''Valor inesperado en prision_preventiva.'', 1;
-    IF EXISTS (SELECT 1 FROM #respuestas WHERE masc IS NOT NULL AND masc NOT IN (N''Sí'', N''Si'', N''No''))
-        THROW 51003, ''Valor inesperado en masc.'', 1;
-    IF EXISTS (SELECT 1 FROM #respuestas WHERE procedimiento_abreviado IS NOT NULL AND procedimiento_abreviado NOT IN (N''Sí'', N''Si'', N''No''))
-        THROW 51003, ''Valor inesperado en procedimiento_abreviado.'', 1;
-    IF EXISTS (SELECT 1 FROM #respuestas WHERE inicio_juicio_oral IS NOT NULL AND inicio_juicio_oral NOT IN (N''Sí'', N''Si'', N''No''))
-        THROW 51003, ''Valor inesperado en inicio_juicio_oral.'', 1;
-
-    IF EXISTS (SELECT 1 FROM #respuestas WHERE recibido_por_fiscalia IS NULL)
-        THROW 51004, ''Hay respuestas sin indicador de recepcion.'', 1;
-
-    UPDATE s SET
-        s.recibido_por_fiscalia=CASE j.recibido_por_fiscalia WHEN N''Sí'' THEN 1 WHEN N''Si'' THEN 1 WHEN N''No'' THEN 0 END,
-        s.libertad_ministerial=CASE j.libertad_ministerial WHEN N''Sí'' THEN 1 WHEN N''Si'' THEN 1 WHEN N''No'' THEN 0 END,
-        s.motivo_libertad=j.motivo_libertad,
-        s.audiencia_inicial=CASE j.audiencia_inicial WHEN N''Sí'' THEN 1 WHEN N''Si'' THEN 1 WHEN N''No'' THEN 0 END,
-        s.detencion_legal=CASE j.detencion_legal WHEN N''Sí'' THEN 1 WHEN N''Si'' THEN 1 WHEN N''No'' THEN 0 END,
-        s.motivo_detencion_ilegal=j.motivo_detencion_ilegal,
-        s.vinculacion_proceso=CASE j.vinculacion_proceso WHEN N''Sí'' THEN 1 WHEN N''Si'' THEN 1 WHEN N''No'' THEN 0 END,
-        s.motivo_no_vinculacion=j.motivo_no_vinculacion,
-        s.prision_preventiva=CASE j.prision_preventiva WHEN N''Sí'' THEN 1 WHEN N''Si'' THEN 1 WHEN N''No'' THEN 0 END,
-        s.masc=CASE j.masc WHEN N''Sí'' THEN 1 WHEN N''Si'' THEN 1 WHEN N''No'' THEN 0 END,
-        s.procedimiento_abreviado=CASE j.procedimiento_abreviado WHEN N''Sí'' THEN 1 WHEN N''Si'' THEN 1 WHEN N''No'' THEN 0 END,
-        s.inicio_juicio_oral=CASE j.inicio_juicio_oral WHEN N''Sí'' THEN 1 WHEN N''Si'' THEN 1 WHEN N''No'' THEN 0 END,
-        s.situacion_conclusion=j.situacion_conclusion,
-        s.comentarios=j.comentarios
-    FROM fiscalia.respuesta s
-    JOIN #respuestas j ON j.entrega=s.entrega AND j.registro=s.registro;
-
-    INSERT fiscalia.respuesta_medida (entrega, registro, orden, medida)
-    SELECT j.entrega, j.registro, CONVERT(int, m.[key])+1, TRIM(m.value)
-    FROM #respuestas j
-    CROSS APPLY OPENJSON(N''["'' + REPLACE(STRING_ESCAPE(j.medida_cautelar, ''json''), '';'', N''","'') + N''"]'') m
-    WHERE TRIM(m.value) <> N'''';
-
-    ALTER TABLE fiscalia.respuesta ALTER COLUMN recibido_por_fiscalia bit NOT NULL;
     ALTER TABLE fiscalia.respuesta DROP COLUMN datos;
-');
-    EXEC(N'
-    INSERT primer_respondiente.coincidencia_rnd (registro, orden, folio, id_detenido, id_detencion, id_puesta, nombre_pr, nombre_mp, fecha_detencion, entidad, fiscalia, fuero, metodo, municipio, autoridad, motivo, tipo, edad, fecha_nacimiento, sexo, nacionalidad, delito)
-    SELECT r.id, CONVERT(int, a.[key])+1, j.Folio, j.IdDetenido, j.IdDetencion, j.IdPuesta, j.NombrePr, j.NombreMp, j.FechaDetencion, j.Entidad, j.Fiscalia, j.Fuero, j.Metodo, j.Municipio, j.Autoridad, j.Motivo, j.Tipo, j.Edad, j.FechaNacimiento, j.Sexo, j.Nacionalidad, j.Delito
-    FROM primer_respondiente.registro r
-    CROSS APPLY OPENJSON(r.rnd_coincidencias) a
-    CROSS APPLY OPENJSON(a.value) WITH (
-        Folio nvarchar(max) ''$.Folio'',
-        IdDetenido nvarchar(max) ''$.IdDetenido'',
-        IdDetencion nvarchar(max) ''$.IdDetencion'',
-        IdPuesta nvarchar(max) ''$.IdPuesta'',
-        NombrePr nvarchar(max) ''$.NombrePr'',
-        NombreMp nvarchar(max) ''$.NombreMp'',
-        FechaDetencion datetime2 ''$.FechaDetencion'',
-        Entidad nvarchar(max) ''$.Entidad'',
-        Fiscalia nvarchar(max) ''$.Fiscalia'',
-        Fuero nvarchar(max) ''$.Fuero'',
-        Metodo nvarchar(max) ''$.Metodo'',
-        Municipio nvarchar(max) ''$.Municipio'',
-        Autoridad nvarchar(max) ''$.Autoridad'',
-        Motivo nvarchar(max) ''$.Motivo'',
-        Tipo nvarchar(max) ''$.Tipo'',
-        Edad nvarchar(max) ''$.Edad'',
-        FechaNacimiento datetime2 ''$.FechaNacimiento'',
-        Sexo nvarchar(max) ''$.Sexo'',
-        Nacionalidad nvarchar(max) ''$.Nacionalidad'',
-        Delito nvarchar(max) ''$.Delito''
-    ) j;
-
-    IF (SELECT COUNT_BIG(*) FROM primer_respondiente.coincidencia_rnd) <>
-       (SELECT COUNT_BIG(*) FROM primer_respondiente.registro r CROSS APPLY OPENJSON(r.rnd_coincidencias))
-        THROW 51005, ''No se pudieron convertir todas las coincidencias RND.'', 1;
-
-    INSERT primer_respondiente.coincidencia_rnd_institucion (registro, coincidencia, orden, institucion)
-    SELECT r.id, CONVERT(int, a.[key])+1, CONVERT(int, i.[key])+1, i.value
-    FROM primer_respondiente.registro r
-    CROSS APPLY OPENJSON(r.rnd_coincidencias) a
-    CROSS APPLY OPENJSON(a.value, ''$.Instituciones'') i;
-
     ALTER TABLE primer_respondiente.registro DROP CONSTRAINT CK_registro_rnd_json;
     ALTER TABLE primer_respondiente.registro DROP COLUMN rnd_coincidencias;
-');
     CREATE INDEX IX_respuesta_registro ON fiscalia.respuesta(registro, entrega);
 END;
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID('primer_respondiente.carga') AND name='IX_carga_consulta_periodo')
+    CREATE INDEX IX_carga_consulta_periodo
+        ON primer_respondiente.carga(periodo_inicio, institucion, id)
+        INCLUDE (periodo_fin, folio, id_usuario)
+        WHERE estado='CONFIRMADA' AND vigente=1 AND reabierta=0;
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID('primer_respondiente.registro') AND name='IX_registro_entidad_carga')
+    CREATE INDEX IX_registro_entidad_carga
+        ON primer_respondiente.registro(entidad, id_carga, fila);
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID('primer_respondiente.coincidencia_rnd') AND name='IX_coincidencia_rnd_identificadores')
+    EXEC(N'CREATE INDEX IX_coincidencia_rnd_identificadores
+        ON primer_respondiente.coincidencia_rnd(id_detencion, id_detenido)
+        INCLUDE (folio, fecha_detencion);');
 
 IF SCHEMA_ID('consulta') IS NULL EXEC('CREATE SCHEMA consulta');
 
