@@ -127,3 +127,27 @@ Los no localizados requieren consentimiento expreso. La última carga de una cor
 es la vigente y se preservan las anteriores; la quincena cierra al completar las corporaciones esperadas.
 El cruce de validación está implementado; plantillas y seguimiento de fiscalías e informes finales
 siguen pendientes. Ver docs/revision-carga-y-catalogos.md en el repositorio de API.
+
+### Consultas relacionales y reinicio de desarrollo
+
+Con la API detenida, ejecute `scripts/015_datos_relacionales_dev.sql` en
+`EficienciaMinisterial_DEV` después de la migración 014. La primera ejecución
+elimina las entregas de Primer Respondiente y Fiscalía, sus filas y avisos de
+reapertura, y abre los periodos cerrados para volver a cargar. Se conservan los
+usuarios, catálogos, periodos y la bitácora, desvinculada de las cargas eliminadas.
+Luego ejecute la API actualizada y cargue primero Primer Respondiente y después Fiscalía.
+
+| Vista | Una fila por |
+|---|---|
+| `consulta.vw_detenciones` | Registro de Primer Respondiente confirmado y vigente |
+| `consulta.vw_coincidencias_rnd` | Coincidencia guardada por registro |
+| `consulta.vw_instituciones_rnd` | Institución por coincidencia |
+| `consulta.vw_respuestas_fiscalia` | Respuesta por entrega vigente y registro |
+| `consulta.vw_medidas_fiscalia` | Medida cautelar por respuesta |
+
+Las vistas de detalle se enlazan con `vw_detenciones` por `registro`. Las
+instituciones se enlazan con las coincidencias por `registro` y
+`coincidencia = orden`. Las medidas se enlazan con las respuestas por `entrega`
+y `registro`. El rol `lector_consulta_eficiencia` permite consultar estas vistas.
+La membresía debe asignarse a cuentas autorizadas para consultar todo el conjunto
+expuesto por las vistas, que incluye datos personales.
