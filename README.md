@@ -157,3 +157,7 @@ instituciones se enlazan con las coincidencias por `registro` y
 y `registro`. El rol `lector_consulta_eficiencia` permite consultar estas vistas.
 La membresía debe asignarse a cuentas autorizadas para consultar todo el conjunto
 expuesto por las vistas, que incluye datos personales.
+
+### Criterios del cruce RND
+
+Ejecutar `scripts/018_criterios_cruce_rnd.sql` en la base de Eficiencia Ministerial del ambiente antes de publicar la API que realiza el cruce fonético. El script conserva las cargas existentes. Configura los umbrales, las leyendas sin información y las correcciones de clave de entidad para folios. Añade un índice a las coincidencias guardadas por Eficiencia Ministerial.
