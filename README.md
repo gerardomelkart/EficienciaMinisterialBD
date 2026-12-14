@@ -161,3 +161,9 @@ expuesto por las vistas, que incluye datos personales.
 ### Criterios del cruce RND
 
 Ejecutar `scripts/018_criterios_cruce_rnd.sql` en la base de Eficiencia Ministerial del ambiente antes de publicar la API que realiza el cruce fonético. El script conserva las cargas existentes. Configura los umbrales, las leyendas sin información y las correcciones de clave de entidad para folios. Añade un índice a las coincidencias guardadas por Eficiencia Ministerial.
+
+### Correcciones de Pendientes RND
+
+Aplicar `scripts/019_datos_originales_pendientes_rnd.sql` después de 018 y antes de publicar la API. Se puede repetir sin alterar las cargas. Las nuevas entregas conservan el nombre, la fecha y la entidad iniciales en `primer_respondiente.registro`, junto al folio original. Los campos vigentes reflejan la última corrección confirmada y las coincidencias del RND siguen en `primer_respondiente.coincidencia_rnd`.
+
+En registros anteriores las columnas nuevas quedan vacías hasta el primer reintento confirmado. En ese momento la API conserva los datos previos a la edición. Los valores sobrescritos antes de esta actualización no pueden recuperarse con la migración.
