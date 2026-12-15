@@ -171,3 +171,7 @@ En registros anteriores las columnas nuevas quedan vacías hasta el primer reint
 ### Accesos de consulta
 
 Aplicar `scripts/020_modulo_consulta.sql` una vez por ambiente antes de la API y el frontend. Las consultas anteriores sin institución pasan a ambos módulos, las de corporación a Primer Respondiente y las de institución de fiscalía a Fiscalía. Se mantienen el alcance y la entidad de cada acceso. Revisar las asignaciones migradas antes de habilitar el ambiente.
+
+### Aportaciones a la quincena de Primer Respondiente
+
+Aplicar `scripts/021_aportaciones_quincenales.sql` después de 020 y antes de publicar la API. La vista `primer_respondiente.periodo_operable` incluye quincenas habilitadas que ya iniciaron, del año actual y el anterior según la hora de México. El indicador histórico de cierre automático ya no restringe las entregas. La tabla `primer_respondiente.aportacion` vincula el archivo validado con el folio base y registra la aplicación. En una ampliación, la fila de origen se obtiene restando el desplazamiento del lote a la fila acumulada. No se borran entregas ni se modifica Fiscalía.
