@@ -175,3 +175,11 @@ Aplicar `scripts/020_modulo_consulta.sql` una vez por ambiente antes de la API y
 ### Aportaciones a la quincena de Primer Respondiente
 
 Aplicar `scripts/021_aportaciones_quincenales.sql` después de 020 y antes de publicar la API. La vista `primer_respondiente.periodo_operable` incluye quincenas habilitadas que ya iniciaron, del año actual y el anterior según la hora de México. El indicador histórico de cierre automático ya no restringe las entregas. La tabla `primer_respondiente.aportacion` vincula el archivo validado con el folio base y registra la aplicación. En una ampliación, la fila de origen se obtiene restando el desplazamiento del lote a la fila acumulada. No se borran entregas ni se modifica Fiscalía.
+
+## Carga histórica de Primer Respondiente
+
+Aplicar `scripts/022_carga_historica.sql` una vez por ambiente después de 021 y antes de publicar la API. Es repetible y conserva las entregas, los permisos ya configurados y los complementos de Fiscalía. Agrega al catálogo compartido los alias EDOMEX, B.C.S. y Q. ROO si faltan. No requiere cambios en DBBridge ni escritura en RND.
+
+La nueva opción inicia desactivada. Un superusuario la habilita en **Administración de cargas**. El límite inicial de `primer_respondiente.configuracion_historica` es de 100 000 filas por Excel. También aplican los límites de tamaño de la API. La validación no persiste datos. Al confirmar se guardan el lote, la huella del archivo, las filas de origen y el resultado de cada una en `primer_respondiente.historico_lote` y `primer_respondiente.historico_fila`. Las filas integradas apuntan al registro operativo y las correcciones conservan el vínculo con la referencia previa. Las tablas contienen datos personales y requieren los mismos controles de acceso que las entregas.
+
+Primero probar en QA. Verificar los totales por corporación y año en el previo, los folios vigentes, los pendientes RND y las filas por corregir. Desactivar el permiso al terminar oculta la pestaña e invalida los previos pendientes. Las entregas confirmadas se conservan.
