@@ -183,3 +183,7 @@ Aplicar `scripts/022_carga_historica.sql` una vez por ambiente después de 021 y
 La nueva opción inicia desactivada. Un superusuario la habilita en **Administración de cargas**. El límite inicial de `primer_respondiente.configuracion_historica` es de 100 000 filas por Excel. También aplican los límites de tamaño de la API. La validación no persiste datos. Al confirmar se guardan el lote, la huella del archivo, las filas de origen y el resultado de cada una en `primer_respondiente.historico_lote` y `primer_respondiente.historico_fila`. Las filas integradas apuntan al registro operativo y las correcciones conservan el vínculo con la referencia previa. Las tablas contienen datos personales y requieren los mismos controles de acceso que las entregas.
 
 Primero probar en QA. Verificar los totales por corporación y año en el previo, los folios vigentes, los pendientes RND y las filas por corregir. Desactivar el permiso al terminar oculta la pestaña e invalida los previos pendientes. Las entregas confirmadas se conservan.
+
+### Equivalencias para la carga histórica
+
+Aplicar `scripts/023_equivalencias_entidades.sql` después de 022 y antes de validar de nuevo. Agrega al catálogo compartido variantes de escritura observadas en la captura, sin sustituir alias locales ni modificar entregas. Los valores vacíos, errores de Excel y combinaciones de entidades requieren revisión.
