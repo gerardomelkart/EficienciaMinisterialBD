@@ -187,3 +187,5 @@ Primero probar en QA. Verificar los totales por corporación y año en el previo
 ### Equivalencias para la carga histórica
 
 Aplicar `scripts/023_equivalencias_entidades.sql` después de 022 y antes de validar de nuevo. Agrega al catálogo compartido variantes de escritura observadas en la captura, sin sustituir alias locales ni modificar entregas. Los valores vacíos, errores de Excel y combinaciones de entidades requieren revisión.
+
+Después de 023, ejecutar scripts/024_prefijo_cdmx.sql para reconocer CX como Ciudad de México en el histórico. Es repetible y conserva DF y las equivalencias existentes.
