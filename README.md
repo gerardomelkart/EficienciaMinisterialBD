@@ -191,3 +191,5 @@ Aplicar `scripts/023_equivalencias_entidades.sql` después de 022 y antes de val
 Después de 023, ejecutar scripts/024_prefijo_cdmx.sql para reconocer CX como Ciudad de México en el histórico. Es repetible y conserva DF y las equivalencias existentes.
 
 Después de 024 ejecutar 025_equivalencias_historico.sql. Las equivalencias son exclusivas de la importación histórica.
+
+Después de 025 aplicar 026_numero_carga_historica.sql antes de publicar la API. La cuenta de la API debe poder usar la secuencia primer_respondiente.numero_historico (UPDATE). Un previo descartado puede dejar saltos de numeración.
