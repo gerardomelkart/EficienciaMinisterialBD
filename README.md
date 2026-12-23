@@ -193,3 +193,13 @@ Después de 023, ejecutar scripts/024_prefijo_cdmx.sql para reconocer CX como Ci
 Después de 024 ejecutar 025_equivalencias_historico.sql. Las equivalencias son exclusivas de la importación histórica.
 
 Después de 025 aplicar 026_numero_carga_historica.sql antes de publicar la API. La cuenta de la API debe poder usar la secuencia primer_respondiente.numero_historico (UPDATE). Un previo descartado puede dejar saltos de numeración.
+
+## Seguimiento estatal y federal
+
+Con las migraciones hasta 026, aplicar `scripts/027_seguimiento_fiscalias.sql` en la base de Eficiencia Ministerial de cada ambiente. Coordinar la actualización de la API y el front antes de volver a recibir cargas. Esta migración conserva las entregas, clasifica las anteriores con entidad como estatales y las de alcance nacional sin entidad como federales. Para revisar ese supuesto previamente, consultar el número de entregas por entidad.
+
+```sql
+SELECT entidad, COUNT_BIG(*) AS entregas FROM fiscalia.entrega GROUP BY entidad;
+```
+
+El usuario de la API necesita lectura del catálogo de autoridades y las vistas de Fiscalía, lectura e inserción en `fiscalia.destino` y permiso de ejecución sobre `fiscalia.asignar_destinos`. La revisión de cambios de autoridad consulta la última fuente RND y guarda los nuevos destinos exclusivamente en Eficiencia Ministerial. La asignación y la respuesta se conservan por separado. La incompetencia de fuero habilita la vía estatal y conserva la respuesta federal.
